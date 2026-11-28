@@ -1,0 +1,63 @@
+import type { Scope } from "./scope";
+
+export type Source = "Hermes" | "pendant" | "прочее";
+
+export type DayItem = {
+  kind: "fact" | "document";
+  id: string;
+  bankId: string;
+  at: string;
+  text: string;
+  source: Source;
+  scope: Scope;
+  factType?: string | null;
+};
+
+/** Fact's place on the timeline: when it happened, else when it was said. */
+export function factTime(m: { occurred_start?: string | null; mentioned_at?: string | null }): string | null {
+  return m.occurred_start || m.mentioned_at || null;
+}
+
+/** Source from `metadata.source`/`metadata.harness`, then `source:*` tags, then any tag naming it. */
+export function sourceOf(tags?: string[] | null, metadata?: Record<string, unknown> | null): Source {
+  const hints = [metadata?.source, metadata?.harness, ...(tags ?? [])]
+    .filter((v): v is string => typeof v === "string")
+    .map((v) => v.toLowerCase());
+  if (hints.some((h) => h.includes("pendant"))) return "pendant";
+  if (hints.some((h) => h.includes("hermes"))) return "Hermes";
+  return "прочее";
+}
+
+/** Local-time day window [start, end) for a YYYY-MM-DD date. */
+export function dayWindow(date: string): { start: Date; end: Date } {
+  const [y, m, d] = date.split("-").map(Number);
+  return { start: new Date(y, m - 1, d), end: new Date(y, m - 1, d + 1) };
+}
+
+export function isoDate(d: Date): string {
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+export function shiftDate(date: string, days: number): string {
+  const { start } = dayWindow(date);
+  start.setDate(start.getDate() + days);
+  return isoDate(start);
+}
+
+/** Items inside the day, sorted by time, grouped into non-empty local hours. */
+export function groupByHour(items: DayItem[], date: string): { hour: number; items: DayItem[] }[] {
+  const { start, end } = dayWindow(date);
+  const inDay = items
+    .filter((i) => {
+      const t = new Date(i.at);
+      return t >= start && t < end;
+    })
+    .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  const groups = new Map<number, DayItem[]>();
+  for (const item of inDay) {
+    const h = new Date(item.at).getHours();
+    groups.set(h, [...(groups.get(h) ?? []), item]);
+  }
+  return [...groups].map(([hour, items]) => ({ hour, items }));
+}

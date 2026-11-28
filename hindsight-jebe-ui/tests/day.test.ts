@@ -1,0 +1,48 @@
+import { describe, expect, it } from "vitest";
+import { type DayItem, factTime, groupByHour, shiftDate, sourceOf } from "../src/lib/day";
+
+const item = (id: string, at: string, kind: DayItem["kind"] = "fact"): DayItem => ({
+  kind, id, bankId: "demo", at, text: id, source: "прочее", scope: "none",
+});
+
+describe("groupByHour", () => {
+  it("groups by local hour, sorted, and drops items outside the day", () => {
+    const groups = groupByHour(
+      [
+        item("late", "2026-11-28T14:45:00Z"),
+        item("doc", "2026-11-28T09:05:00Z", "document"),
+        item("early", "2026-11-28T09:00:00Z"),
+        item("yesterday", "2026-11-27T23:59:00Z"),
+        item("tomorrow", "2026-11-29T00:00:00Z"),
+      ],
+      "2026-11-28"
+    );
+    expect(groups.map((g) => g.hour)).toEqual([9, 14]);
+    expect(groups[0].items.map((i) => i.id)).toEqual(["early", "doc"]);
+    expect(groups[1].items.map((i) => i.id)).toEqual(["late"]);
+  });
+  it("empty day gives no groups", () => {
+    expect(groupByHour([], "2026-11-28")).toEqual([]);
+  });
+});
+
+describe("factTime", () => {
+  it("prefers occurred_start, then mentioned_at", () => {
+    expect(factTime({ occurred_start: "a", mentioned_at: "b" })).toBe("a");
+    expect(factTime({ occurred_start: null, mentioned_at: "b" })).toBe("b");
+    expect(factTime({})).toBeNull();
+  });
+});
+
+describe("sourceOf", () => {
+  it("reads metadata, then tags", () => {
+    expect(sourceOf([], { source: "Pendant" })).toBe("pendant");
+    expect(sourceOf(["source:hermes"], null)).toBe("Hermes");
+    expect(sourceOf(["topic:x"], { harness: "claude-code" })).toBe("прочее");
+  });
+});
+
+it("shiftDate crosses month boundaries", () => {
+  expect(shiftDate("2026-11-30", 1)).toBe("2026-12-01");
+  expect(shiftDate("2026-03-01", -1)).toBe("2026-02-28");
+});
