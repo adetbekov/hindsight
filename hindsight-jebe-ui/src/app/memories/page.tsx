@@ -85,7 +85,7 @@ export default async function Memories({ searchParams }: { searchParams: Promise
           <div className="space-y-7">
             {[...groups].map(([day, rows]) => (
               <section key={day}>
-                <h2 className="mb-2 text-xs font-medium uppercase tracking-wider text-muted">{day ? fmtDate(dayWindow(day).start.toISOString()) : "Без даты"}</h2>
+                <h2 className="mb-2 text-xs font-mono font-medium uppercase tracking-wider text-muted">{day ? fmtDate(dayWindow(day).start.toISOString()) : "Без даты"}</h2>
                 <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white">
                   {rows.map((m) => (
                     <li key={`${m.bankId}:${m.id}`} className={`relative flex items-start gap-3 px-4 py-3 hover:bg-stone-50 ${m.state === "invalidated" ? "opacity-50" : ""}`}>
@@ -227,7 +227,7 @@ async function Detail({ sp }: { sp: SP }) {
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <div className="mb-1.5 text-[11px] font-medium uppercase tracking-wider text-muted">{label}</div>
+      <div className="mb-1.5 text-[11px] font-mono font-medium uppercase tracking-wider text-muted">{label}</div>
       {children}
     </div>
   );

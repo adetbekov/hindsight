@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ScopeButton } from "@/components/client";
 import { BankNotFound, Badge, Empty, ErrorState, fmtDateTime, PageHeader, WordDiff } from "@/components/ui";
 import { loadNight, parseCommon, selectBanks, str, type SinceChoice, type SP } from "@/lib/data";
+import { diffWords } from "@/lib/diff";
 import type { NightChange } from "@/lib/night";
 import { resolveScope } from "@/lib/scope";
 import { readScopes } from "@/lib/scope-store";
@@ -39,7 +40,7 @@ export default async function Night({ searchParams }: { searchParams: Promise<SP
     const scopeOf = (c: NightChange) => resolveScope(c.bankId, c.tags, manual[`${c.bankId}:${c.id}`]);
     const group = (kind: "added" | "changed", items: NightChange[]) => (
       <section>
-        <h2 className="mb-2 flex items-center justify-between text-xs font-medium uppercase tracking-wider text-muted">
+        <h2 className="mb-2 flex items-center justify-between text-xs font-mono font-medium uppercase tracking-wider text-muted">
           {KIND[kind].title} <span className="tabular-nums">{items.length}</span>
         </h2>
         {items.length === 0 ? (
@@ -56,6 +57,7 @@ export default async function Night({ searchParams }: { searchParams: Promise<SP
                   </Link>
                   <div className="mt-1.5 flex items-center gap-2 text-xs text-muted">
                     <Badge cls={KIND[kind].badge}>{KIND[kind].label}</Badge>
+                    {kind === "changed" && <WordCounts c={c} />}
                     <span className="truncate">{c.bankId}</span>
                     <span className="relative z-[1] ml-auto">
                       <ScopeButton bankId={c.bankId} memoryId={c.id} scope={scopeOf(c)} />
@@ -77,7 +79,7 @@ export default async function Night({ searchParams }: { searchParams: Promise<SP
             {group("added", added)}
             {group("changed", changed)}
             <section>
-              <h2 className="mb-2 text-xs font-medium uppercase tracking-wider text-muted">{KIND.removed.title}</h2>
+              <h2 className="mb-2 text-xs font-mono font-medium uppercase tracking-wider text-muted">{KIND.removed.title}</h2>
               <p className="rounded-xl border border-dashed border-line px-3 py-4 text-center text-xs text-muted">API не отдаёт удалённые</p>
             </section>
           </div>
@@ -115,19 +117,19 @@ function DiffPanel({ c }: { c: NightChange }) {
     <section aria-label="Было → стало" className="rounded-2xl border border-line bg-white p-5 lg:sticky lg:top-20 lg:self-start">
       <div className="grid gap-4 md:grid-cols-2">
         <div>
-          <h3 className="mb-2 text-[11px] font-medium uppercase tracking-wider text-muted">Было</h3>
+          <h3 className="mb-2 text-[11px] font-mono font-medium uppercase tracking-wider text-muted">Было</h3>
           <p className="min-h-16 rounded-xl bg-stone-50 p-3 text-sm leading-relaxed">
             {c.before === null ? <span className="text-muted">— не было —</span> : <WordDiff before={before} after={after} side="before" />}
           </p>
         </div>
         <div>
-          <h3 className="mb-2 text-[11px] font-medium uppercase tracking-wider text-muted">Стало</h3>
+          <h3 className="mb-2 text-[11px] font-mono font-medium uppercase tracking-wider text-muted">Стало</h3>
           <p className="min-h-16 rounded-xl bg-stone-50 p-3 text-sm leading-relaxed">
             <WordDiff before={before} after={after} side="after" />
           </p>
         </div>
       </div>
-      <h3 className="mb-2 mt-6 text-[11px] font-medium uppercase tracking-wider text-muted">Исходные факты</h3>
+      <h3 className="mb-2 mt-6 text-[11px] font-mono font-medium uppercase tracking-wider text-muted">Исходные факты</h3>
       {c.sourceFacts.length === 0 ? (
         <p className="text-xs text-muted">History не вернул исходные факты</p>
       ) : (
@@ -147,5 +149,17 @@ function DiffPanel({ c }: { c: NightChange }) {
         Открыть в «Памяти» →
       </Link>
     </section>
+  );
+}
+
+/** "+3 −1" in words, like a diffstat on a pull request. */
+function WordCounts({ c }: { c: NightChange }) {
+  const parts = diffWords(c.before ?? "", c.after ?? "").filter((d) => d.text.trim());
+  const add = parts.filter((d) => d.type === "added").length;
+  const del = parts.filter((d) => d.type === "removed").length;
+  return (
+    <span className="whitespace-nowrap font-mono tabular-nums" aria-label={`${add} слов добавлено, ${del} удалено`}>
+      <span className="text-emerald-700">+{add}</span> <span className="text-red-700">−{del}</span>
+    </span>
   );
 }

@@ -28,9 +28,28 @@ const SCOPE_CLS: Record<Scope, string> = {
   none: "bg-white text-stone-500 border border-dashed border-stone-300",
 };
 
-/** Scope badge; one click cycles none → personal → work → none. */
+/**
+ * Unlabeled: an inline "Личное | Рабочее" pick, like an uncategorized transaction in a budgeting app.
+ * Labeled: a badge; one click cycles personal → work → none.
+ */
 export function ScopeButton({ bankId, memoryId, scope }: { bankId: string; memoryId: string; scope: Scope }) {
   const [pending, start] = useTransition();
+  const set = (s: Scope) => (e: React.MouseEvent) => {
+    e.stopPropagation();
+    start(() => setScope(bankId, memoryId, s));
+  };
+  if (scope === "none")
+    return (
+      <span role="group" aria-label="Нужна метка" className={`inline-flex shrink-0 items-center overflow-hidden rounded-full bg-amber-50 text-[11px] font-medium text-amber-900 ring-1 ring-inset ring-amber-200 ${pending ? "opacity-50" : ""}`}>
+        <button type="button" disabled={pending} onClick={set("personal")} className="px-2 py-0.5 hover:bg-rose-100 hover:text-rose-900">
+          Личное
+        </button>
+        <span aria-hidden className="h-3 w-px bg-amber-200" />
+        <button type="button" disabled={pending} onClick={set("work")} className="px-2 py-0.5 hover:bg-emerald-100 hover:text-emerald-900">
+          Рабочее
+        </button>
+      </span>
+    );
   const next = nextScope(scope);
   return (
     <button
@@ -38,10 +57,7 @@ export function ScopeButton({ bankId, memoryId, scope }: { bankId: string; memor
       title={`Сменить на «${SCOPE_LABEL[next]}»`}
       aria-label={`Метка: ${SCOPE_LABEL[scope]}. Сменить на «${SCOPE_LABEL[next]}»`}
       disabled={pending}
-      onClick={(e) => {
-        e.stopPropagation();
-        start(() => setScope(bankId, memoryId, next));
-      }}
+      onClick={set(next)}
       className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] font-medium transition-opacity hover:opacity-80 disabled:opacity-50 ${SCOPE_CLS[scope]}`}
     >
       {SCOPE_LABEL[scope]}
@@ -158,7 +174,7 @@ export function Sidebar({ banks }: { banks: { bank_id: string; fact_count?: numb
         ))}
       </nav>
       <div>
-        <div className="mb-1 px-2.5 text-[11px] font-medium uppercase tracking-wider text-muted">Банки</div>
+        <div className="mb-1 px-2.5 text-[11px] font-mono font-medium uppercase tracking-wider text-muted">Банки</div>
         <div className="flex flex-col gap-0.5">
           <Link href={bankHref(null)} className={`${row} ${!bank ? "bg-stone-100 font-medium" : "text-stone-600 hover:bg-stone-50"}`}>
             <span>Все банки</span>

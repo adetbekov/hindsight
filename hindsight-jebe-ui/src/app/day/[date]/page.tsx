@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { ScopeButton, ScopeStatic } from "@/components/client";
 import { BankNotFound, Badge, Empty, ErrorState, fmtTime, PageHeader, TypeBadge } from "@/components/ui";
 import { parseCommon, selectBanks, withScope, type SP } from "@/lib/data";
-import { dayWindow, factTime, groupByHour, isoDate, shiftDate, sourceOf, type DayItem } from "@/lib/day";
+import { dayWindow, factTime, groupByHour, hourCounts, isoDate, shiftDate, sourceOf, type DayItem } from "@/lib/day";
 import { api } from "@/lib/hindsight";
 import { matchesScope, resolveScope } from "@/lib/scope";
 import { href } from "@/lib/url";
@@ -66,9 +66,11 @@ export default async function Day({ params, searchParams }: { params: Promise<{ 
       groups.length === 0 ? (
         <Empty />
       ) : (
+        <>
+        <HourStrip counts={hourCounts(groups)} />
         <ol className="relative space-y-6 border-l border-line pl-6">
           {groups.map((g) => (
-            <li key={g.hour}>
+            <li key={g.hour} id={`h${g.hour}`} className="scroll-mt-20">
               <div className="absolute -left-[5px] mt-1.5 h-2.5 w-2.5 rounded-full border-2 border-canvas bg-stone-400" />
               <h2 className="mb-2 text-sm font-semibold tabular-nums">{String(g.hour).padStart(2, "0")}:00</h2>
               <ul className="space-y-2">
@@ -96,6 +98,7 @@ export default async function Day({ params, searchParams }: { params: Promise<{ 
             </li>
           ))}
         </ol>
+        </>
       );
   } catch (e) {
     content = <ErrorState error={e} />;
@@ -112,5 +115,34 @@ export default async function Day({ params, searchParams }: { params: Promise<{ 
       </PageHeader>
       {content}
     </>
+  );
+}
+
+/** 24 bars, one per hour, height by how much happened; a bar jumps to its hour. Like a sleep-stage or screen-time strip. */
+function HourStrip({ counts }: { counts: number[] }) {
+  const max = Math.max(1, ...counts);
+  return (
+    <nav aria-label="Часы дня" className="mb-8 rounded-2xl border border-line bg-white px-4 pb-2 pt-4">
+      <div className="flex h-14 items-end gap-[3px]">
+        {counts.map((n, h) =>
+          n ? (
+            <a key={h} href={`#h${h}`} title={`${String(h).padStart(2, "0")}:00 — ${n}`} className="group flex h-full flex-1 items-end">
+              <span className="w-full rounded-t-[3px] bg-teal-600 transition-colors group-hover:bg-teal-800" style={{ height: `${Math.max(12, (n / max) * 100)}%` }} />
+            </a>
+          ) : (
+            <span key={h} className="flex h-full flex-1 items-end">
+              <span className="h-[3px] w-full rounded-full bg-stone-200" />
+            </span>
+          )
+        )}
+      </div>
+      <div className="mt-1.5 flex justify-between font-mono text-[10px] text-muted">
+        <span>00</span>
+        <span>06</span>
+        <span>12</span>
+        <span>18</span>
+        <span>24</span>
+      </div>
+    </nav>
   );
 }

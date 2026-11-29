@@ -61,3 +61,21 @@ export function groupByHour(items: DayItem[], date: string): { hour: number; ite
   }
   return [...groups].map(([hour, items]) => ({ hour, items }));
 }
+
+/** Count per local day for the `days` days ending on `end` (oldest first), for the activity heatmap. */
+export function dailyCounts(isos: (string | null | undefined)[], end: string, days: number): { date: string; count: number }[] {
+  const out = Array.from({ length: days }, (_, i) => ({ date: shiftDate(end, i - days + 1), count: 0 }));
+  const index = new Map(out.map((d, i) => [d.date, i]));
+  for (const iso of isos) {
+    const i = iso ? index.get(isoDate(new Date(iso))) : undefined;
+    if (i !== undefined) out[i].count++;
+  }
+  return out;
+}
+
+/** Items per local hour 0–23 inside the day, for the density strip above the timeline. */
+export function hourCounts(groups: { hour: number; items: unknown[] }[]): number[] {
+  const out = new Array<number>(24).fill(0);
+  for (const g of groups) out[g.hour] = g.items.length;
+  return out;
+}

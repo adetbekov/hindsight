@@ -24,6 +24,8 @@ describe("matchesScope", () => {
     expect(matchesScope("none", "all")).toBe(true);
     expect(matchesScope("work", "work")).toBe(true);
     expect(matchesScope("work", "personal")).toBe(false);
+    expect(matchesScope("none", "none")).toBe(true);
+    expect(matchesScope("work", "none")).toBe(false);
   });
   it("one-click cycle returns to unlabeled", () => {
     expect(nextScope(nextScope(nextScope("none")))).toBe("none");
