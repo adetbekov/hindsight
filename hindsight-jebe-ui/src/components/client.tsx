@@ -15,7 +15,7 @@ export function RetryButton() {
     <button
       onClick={() => start(() => router.refresh())}
       disabled={pending}
-      className="mt-4 rounded-lg bg-white px-3 py-1.5 text-sm font-medium text-red-900 ring-1 ring-red-200 hover:bg-red-100 disabled:opacity-50"
+      className="mt-5 h-8 bg-inverse px-4 text-[13px] font-medium text-white hover:bg-black disabled:opacity-50"
     >
       {pending ? "Повторяю…" : "Повторить"}
     </button>
@@ -23,10 +23,12 @@ export function RetryButton() {
 }
 
 const SCOPE_CLS: Record<Scope, string> = {
-  personal: "bg-rose-50 text-rose-800 ring-1 ring-inset ring-rose-200",
-  work: "bg-emerald-50 text-emerald-800 ring-1 ring-inset ring-emerald-200",
-  none: "bg-white text-stone-500 border border-dashed border-stone-300",
+  personal: "border border-line bg-surface text-ink-2",
+  work: "border border-line bg-surface text-ink-2",
+  none: "border border-dashed border-stone-300 bg-surface text-muted",
 };
+
+const SCOPE_DOT: Record<Scope, string> = { personal: "bg-rose-500", work: "bg-emerald-500", none: "bg-stone-300" };
 
 /**
  * Unlabeled: an inline "Личное | Рабочее" pick, like an uncategorized transaction in a budgeting app.
@@ -40,12 +42,12 @@ export function ScopeButton({ bankId, memoryId, scope }: { bankId: string; memor
   };
   if (scope === "none")
     return (
-      <span role="group" aria-label="Нужна метка" className={`inline-flex shrink-0 items-center overflow-hidden rounded-full bg-amber-50 text-[11px] font-medium text-amber-900 ring-1 ring-inset ring-amber-200 ${pending ? "opacity-50" : ""}`}>
-        <button type="button" disabled={pending} onClick={set("personal")} className="px-2 py-0.5 hover:bg-rose-100 hover:text-rose-900">
+      <span role="group" aria-label="Нужна метка" className={`inline-flex h-6 shrink-0 items-stretch border border-dashed border-accent/50 bg-accent-soft font-mono text-[10px] uppercase tracking-[0.06em] text-accent ${pending ? "opacity-50" : ""}`}>
+        <button type="button" disabled={pending} onClick={set("personal")} className="px-2 hover:bg-accent hover:text-white">
           Личное
         </button>
-        <span aria-hidden className="h-3 w-px bg-amber-200" />
-        <button type="button" disabled={pending} onClick={set("work")} className="px-2 py-0.5 hover:bg-emerald-100 hover:text-emerald-900">
+        <span aria-hidden className="w-px bg-accent/30" />
+        <button type="button" disabled={pending} onClick={set("work")} className="px-2 hover:bg-accent hover:text-white">
           Рабочее
         </button>
       </span>
@@ -58,8 +60,9 @@ export function ScopeButton({ bankId, memoryId, scope }: { bankId: string; memor
       aria-label={`Метка: ${SCOPE_LABEL[scope]}. Сменить на «${SCOPE_LABEL[next]}»`}
       disabled={pending}
       onClick={set(next)}
-      className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] font-medium transition-opacity hover:opacity-80 disabled:opacity-50 ${SCOPE_CLS[scope]}`}
+      className={`inline-flex h-6 shrink-0 items-center gap-1.5 px-2 font-mono text-[10px] uppercase tracking-[0.06em] transition-colors hover:border-ink disabled:opacity-50 ${SCOPE_CLS[scope]}`}
     >
+      <span aria-hidden className={`size-1.5 rounded-full ${SCOPE_DOT[scope]}`} />
       {SCOPE_LABEL[scope]}
     </button>
   );
@@ -67,7 +70,8 @@ export function ScopeButton({ bankId, memoryId, scope }: { bankId: string; memor
 
 export function ScopeStatic({ scope }: { scope: Scope }) {
   return (
-    <span className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] font-medium ${SCOPE_CLS[scope]}`}>
+    <span className={`inline-flex h-6 shrink-0 items-center gap-1.5 px-2 font-mono text-[10px] uppercase tracking-[0.06em] ${SCOPE_CLS[scope]}`}>
+      <span aria-hidden className={`size-1.5 rounded-full ${SCOPE_DOT[scope]}`} />
       {SCOPE_LABEL[scope]}
     </span>
   );
@@ -76,7 +80,7 @@ export function ScopeStatic({ scope }: { scope: Scope }) {
 export function ScopePicker({ bankId, memoryId, scope }: { bankId: string; memoryId: string; scope: Scope }) {
   const [pending, start] = useTransition();
   return (
-    <div role="radiogroup" aria-label="Метка" className="inline-flex rounded-lg bg-stone-100 p-0.5">
+    <div role="radiogroup" aria-label="Метка" className="inline-flex border border-line bg-surface">
       {(["personal", "work", "none"] as Scope[]).map((s) => (
         <button
           key={s}
@@ -84,8 +88,8 @@ export function ScopePicker({ bankId, memoryId, scope }: { bankId: string; memor
           aria-checked={s === scope}
           disabled={pending}
           onClick={() => start(() => setScope(bankId, memoryId, s))}
-          className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
-            s === scope ? "bg-white text-ink shadow-sm" : "text-muted hover:text-ink"
+          className={`h-8 border-r border-line px-3 text-[13px] transition-colors last:border-r-0 ${
+            s === scope ? "bg-inverse text-white" : "text-ink-2 hover:bg-canvas"
           }`}
         >
           {SCOPE_LABEL[s]}
@@ -104,8 +108,8 @@ export function StateButton({ bankId, memoryId, state }: { bankId: string; memor
       <button
         disabled={pending}
         onClick={() => start(async () => setError(await setMemoryState(bankId, memoryId, invalid ? "valid" : "invalidated")))}
-        className={`rounded-lg px-3 py-1.5 text-xs font-medium ring-1 ring-inset disabled:opacity-50 ${
-          invalid ? "bg-white text-ink ring-line hover:bg-stone-50" : "bg-white text-red-800 ring-red-200 hover:bg-red-50"
+        className={`h-8 border px-4 text-[13px] disabled:opacity-50 ${
+          invalid ? "border-ink bg-inverse text-white hover:bg-black" : "border-red-300 bg-surface text-red-700 hover:bg-red-50"
         }`}
       >
         {pending ? "…" : invalid ? "Вернуть (revert)" : "Invalidate"}
@@ -126,15 +130,15 @@ export function UrlDrawer({ param, title, children }: { param: string; title: st
       onOpenChange={(open) => !open && router.push(href(pathname, sp, { [param]: null }), { scroll: false })}
     >
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-stone-900/20" />
-        <Dialog.Content className="fixed inset-y-0 right-0 z-50 flex w-full max-w-[480px] flex-col overflow-y-auto border-l border-line bg-white shadow-2xl focus:outline-none">
-          <div className="sticky top-0 flex items-center justify-between border-b border-line bg-white/90 px-6 py-4 backdrop-blur">
-            <Dialog.Title className="text-sm font-semibold">{title}</Dialog.Title>
-            <Dialog.Close className="rounded-md px-2 py-1 text-sm text-muted hover:bg-stone-100 hover:text-ink" aria-label="Закрыть">
+        <Dialog.Overlay className="fixed inset-0 z-40 bg-inverse/25" />
+        <Dialog.Content className="fixed inset-y-0 right-0 z-50 flex w-full max-w-[520px] flex-col overflow-y-auto border-l border-line bg-surface focus:outline-none">
+          <div className="sticky top-0 flex h-14 items-center justify-between border-b border-line bg-surface px-6">
+            <Dialog.Title className="label">[ {title} ]</Dialog.Title>
+            <Dialog.Close className="grid size-8 place-items-center border border-line text-sm text-ink-2 hover:border-ink" aria-label="Закрыть">
               ✕
             </Dialog.Close>
           </div>
-          <div className="px-6 py-5">{children}</div>
+          <div className="px-6 py-6">{children}</div>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
@@ -155,42 +159,43 @@ export function Sidebar({ banks }: { banks: { bank_id: string; fact_count?: numb
   const section = SECTIONS.find((s) => (s.path === "/" ? pathname === "/" : pathname.startsWith(s.path)))?.path ?? "/";
   const total = banks?.reduce((n, b) => n + (b.fact_count ?? 0), 0) ?? 0;
   const bankHref = (b: string | null) => href(pathname, sp, { bank: b });
-  const row = "flex items-center justify-between rounded-lg px-2.5 py-1.5 text-sm transition-colors";
+  const row = "flex h-9 items-center justify-between px-3 text-[14px] transition-colors";
+  const on = "bg-inverse text-white";
+  const off = "text-ink-2 hover:bg-canvas";
   return (
-    <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col gap-6 border-r border-line bg-white/60 px-3 py-5 md:flex">
-      <div className="px-2.5 text-[15px] font-semibold tracking-tight">
-        Hindsight <span className="text-muted">· память</span>
+    <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-line bg-surface md:flex">
+      <div className="flex h-[57px] items-center gap-2 border-b border-line px-5">
+        <span aria-hidden className="grid size-5 place-items-center bg-inverse font-mono text-[11px] text-white">h</span>
+        <span className="text-[15px] font-medium tracking-[-0.02em]">hindsight</span>
+        <span className="label ml-auto">память</span>
       </div>
-      <nav aria-label="Разделы" className="flex flex-col gap-0.5">
-        {SECTIONS.map((s) => (
+      <nav aria-label="Разделы" className="flex flex-col border-b border-line py-3">
+        {SECTIONS.map((s, i) => (
           <Link
             key={s.path}
             href={href(s.path, sp, {}, GLOBAL_PARAMS)}
             aria-current={s.path === section ? "page" : undefined}
-            className={`${row} ${s.path === section ? "bg-stone-100 font-medium text-ink" : "text-stone-600 hover:bg-stone-50"}`}
+            className={`${row} mx-3 ${s.path === section ? on : off}`}
           >
-            {s.label}
+            <span>{s.label}</span>
+            <span className={`font-mono text-[10px] ${s.path === section ? "text-white/60" : "text-muted"}`}>0{i + 1}</span>
           </Link>
         ))}
       </nav>
-      <div>
-        <div className="mb-1 px-2.5 text-[11px] font-mono font-medium uppercase tracking-wider text-muted">Банки</div>
-        <div className="flex flex-col gap-0.5">
-          <Link href={bankHref(null)} className={`${row} ${!bank ? "bg-stone-100 font-medium" : "text-stone-600 hover:bg-stone-50"}`}>
+      <div className="py-4">
+        <div className="label mb-2 px-6">[ банки ]</div>
+        <div className="flex flex-col">
+          <Link href={bankHref(null)} className={`${row} mx-3 ${!bank ? on : off}`}>
             <span>Все банки</span>
-            <span className="text-xs text-muted">{banks ? total : "—"}</span>
+            <span className={`font-mono text-[11px] ${!bank ? "text-white/70" : "text-muted"}`}>{banks ? total : "—"}</span>
           </Link>
           {banks?.map((b) => (
-            <Link
-              key={b.bank_id}
-              href={bankHref(b.bank_id)}
-              className={`${row} ${bank === b.bank_id ? "bg-stone-100 font-medium" : "text-stone-600 hover:bg-stone-50"}`}
-            >
+            <Link key={b.bank_id} href={bankHref(b.bank_id)} className={`${row} mx-3 ${bank === b.bank_id ? on : off}`}>
               <span className="truncate">{b.bank_id}</span>
-              <span className="text-xs text-muted">{b.fact_count ?? 0}</span>
+              <span className={`font-mono text-[11px] ${bank === b.bank_id ? "text-white/70" : "text-muted"}`}>{b.fact_count ?? 0}</span>
             </Link>
           ))}
-          {!banks && <p className="px-2.5 py-1.5 text-xs text-red-700">API недоступен</p>}
+          {!banks && <p className="px-6 py-1.5 text-xs text-red-700">API недоступен</p>}
         </div>
       </div>
     </aside>
@@ -204,10 +209,10 @@ export function TopBar({ banks }: { banks: string[] }) {
   const scope = sp.get("scope") ?? "all";
   const bank = sp.get("bank") ?? "";
   return (
-    <header className="sticky top-0 z-10 flex flex-wrap items-center gap-3 border-b border-line bg-canvas/85 px-6 py-3 backdrop-blur">
+    <header className="sticky top-0 z-10 flex min-h-[57px] flex-wrap items-center gap-3 border-b border-line bg-surface/90 px-5 py-2.5 backdrop-blur md:px-6">
       <nav aria-label="Разделы" className="flex w-full gap-1 md:hidden">
         {SECTIONS.map((s) => (
-          <Link key={s.path} href={href(s.path, sp, {}, GLOBAL_PARAMS)} className="rounded-md px-2.5 py-1 text-sm text-stone-600 hover:bg-stone-100">
+          <Link key={s.path} href={href(s.path, sp, {}, GLOBAL_PARAMS)} className="px-2.5 py-1 text-sm text-ink-2 hover:bg-canvas">
             {s.label}
           </Link>
         ))}
@@ -227,10 +232,10 @@ export function TopBar({ banks }: { banks: string[] }) {
           defaultValue={sp.get("q") ?? ""}
           placeholder="Поиск по памяти"
           aria-label="Поиск"
-          className="w-full max-w-md rounded-lg border border-line bg-white px-3 py-1.5 text-sm outline-none placeholder:text-stone-400 focus:border-stone-400"
+          className="h-9 w-full max-w-md border border-line bg-surface px-3 text-sm outline-none placeholder:text-muted focus:border-ink"
         />
       </form>
-      <div role="radiogroup" aria-label="Личное или рабочее" className="inline-flex rounded-lg bg-stone-200/60 p-0.5">
+      <div role="radiogroup" aria-label="Личное или рабочее" className="inline-flex h-9 border border-line bg-surface">
         {[
           ["all", "Все"],
           ["personal", "Личное"],
@@ -241,8 +246,8 @@ export function TopBar({ banks }: { banks: string[] }) {
             role="radio"
             aria-checked={scope === v}
             href={href(pathname, sp, { scope: v === "all" ? null : v })}
-            className={`rounded-md px-3 py-1 text-sm transition-colors ${
-              scope === v ? "bg-white font-medium text-ink shadow-sm" : "text-stone-600 hover:text-ink"
+            className={`flex items-center border-r border-line px-3.5 text-[13px] transition-colors last:border-r-0 ${
+              scope === v ? "bg-inverse text-white" : "text-ink-2 hover:bg-canvas"
             }`}
           >
             {label}
@@ -253,7 +258,7 @@ export function TopBar({ banks }: { banks: string[] }) {
         aria-label="Банк"
         value={bank}
         onChange={(e) => router.push(href(pathname, sp, { bank: e.target.value }))}
-        className="rounded-lg border border-line bg-white px-2.5 py-1.5 text-sm"
+        className="h-9 border border-line bg-surface px-2.5 text-[13px]"
       >
         <option value="">Все банки</option>
         {bank && !banks.includes(bank) && <option value={bank}>{bank}</option>}

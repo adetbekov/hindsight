@@ -2,32 +2,54 @@ import { diffWords } from "@/lib/diff";
 import { ApiError } from "@/lib/hindsight";
 import { RetryButton } from "./client";
 
-const TYPE_STYLE: Record<string, { label: string; cls: string }> = {
-  world: { label: "Факт", cls: "bg-sky-50 text-sky-800 ring-sky-200" },
-  experience: { label: "Опыт", cls: "bg-violet-50 text-violet-800 ring-violet-200" },
-  observation: { label: "Наблюдение", cls: "bg-amber-50 text-amber-900 ring-amber-200" },
-  document: { label: "Запись", cls: "bg-stone-100 text-stone-700 ring-stone-200" },
+const TYPE_STYLE: Record<string, { label: string; dot: string }> = {
+  world: { label: "Факт", dot: "bg-sky-500" },
+  experience: { label: "Опыт", dot: "bg-amber-500" },
+  observation: { label: "Наблюдение", dot: "bg-accent" },
+  document: { label: "Запись", dot: "bg-stone-400" },
 };
 
-export function Badge({ children, cls }: { children: React.ReactNode; cls: string }) {
+/** Square outlined tag with a colored dot, as on mem0.ai ("• BYOK"). */
+export function Tag({ children, dot, className = "" }: { children: React.ReactNode; dot?: string; className?: string }) {
   return (
-    <span className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset ${cls}`}>
+    <span
+      className={`inline-flex h-5 shrink-0 items-center gap-1.5 border border-line bg-surface px-1.5 font-mono text-[10px] uppercase tracking-[0.06em] text-ink-2 ${className}`}
+    >
+      {dot && <span aria-hidden className={`size-1.5 rounded-full ${dot}`} />}
       {children}
     </span>
   );
 }
 
 export function TypeBadge({ type }: { type?: string | null }) {
-  const t = TYPE_STYLE[type ?? ""] ?? { label: type ?? "—", cls: "bg-stone-100 text-stone-700 ring-stone-200" };
-  return <Badge cls={t.cls}>{t.label}</Badge>;
+  const t = TYPE_STYLE[type ?? ""] ?? { label: type ?? "—", dot: "bg-stone-400" };
+  return <Tag dot={t.dot}>{t.label}</Tag>;
 }
 
-export function PageHeader({ title, sub, children }: { title: string; sub?: React.ReactNode; children?: React.ReactNode }) {
+/** `[ TEXT ]` section label. */
+export function Label({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+  return <div className={`label ${className}`}>[ {children} ]</div>;
+}
+
+export function PageHeader({
+  index,
+  title,
+  sub,
+  children,
+}: {
+  index: string;
+  title: string;
+  sub?: React.ReactNode;
+  children?: React.ReactNode;
+}) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+    <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 className="font-serif text-[28px] leading-tight tracking-tight">{title}</h1>
-        {sub && <p className="mt-1 text-sm text-muted">{sub}</p>}
+        <Label>
+          {index} · {title}
+        </Label>
+        <h1 className="mt-3 text-[40px] font-medium leading-[1.05] tracking-[-0.03em] text-ink">{title}</h1>
+        {sub && <p className="mt-2 text-[15px] text-muted">{sub}</p>}
       </div>
       {children}
     </div>
@@ -36,7 +58,10 @@ export function PageHeader({ title, sub, children }: { title: string; sub?: Reac
 
 export function Empty({ text = "В этом банке за день ничего нет" }: { text?: string }) {
   return (
-    <div className="rounded-2xl border border-dashed border-line px-6 py-14 text-center text-sm text-muted">{text}</div>
+    <div className="border border-dashed border-line bg-surface/70 px-6 py-16 text-center">
+      <Label>пусто</Label>
+      <p className="mt-2 text-sm text-ink-2">{text}</p>
+    </div>
   );
 }
 
@@ -44,9 +69,9 @@ export function ErrorState({ error }: { error: unknown }) {
   const message = error instanceof ApiError ? error.message : "Не удалось загрузить данные";
   if (!(error instanceof ApiError)) console.error(error);
   return (
-    <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 px-6 py-10 text-center">
-      <p className="text-sm font-medium text-red-900">Ошибка API</p>
-      <p className="mt-1 text-sm text-red-800">{message}</p>
+    <div role="alert" className="border border-red-200 bg-surface px-6 py-14 text-center">
+      <div className="label !text-red-700">[ ошибка api ]</div>
+      <p className="mt-2 text-[15px] text-ink">{message}</p>
       <RetryButton />
     </div>
   );
@@ -54,8 +79,9 @@ export function ErrorState({ error }: { error: unknown }) {
 
 export function BankNotFound({ bank }: { bank: string }) {
   return (
-    <div className="rounded-2xl border border-line bg-white px-6 py-14 text-center">
-      <p className="text-sm font-medium">Банка «{bank}» нет</p>
+    <div className="border border-line bg-surface px-6 py-16 text-center">
+      <Label>404 · банк</Label>
+      <p className="mt-2 text-[15px] text-ink">Банка «{bank}» нет</p>
       <p className="mt-1 text-sm text-muted">Выберите банк слева или «Все банки».</p>
     </div>
   );
@@ -63,11 +89,14 @@ export function BankNotFound({ bank }: { bank: string }) {
 
 export function Skeleton({ rows = 6 }: { rows?: number }) {
   return (
-    <div aria-busy="true" aria-label="Загрузка" className="space-y-3">
-      <div className="h-7 w-48 animate-pulse rounded-lg bg-stone-200/70" />
-      {Array.from({ length: rows }, (_, i) => (
-        <div key={i} className="h-14 animate-pulse rounded-xl bg-stone-200/50" />
-      ))}
+    <div aria-busy="true" aria-label="Загрузка">
+      <div className="h-3 w-28 animate-pulse bg-line" />
+      <div className="mt-4 h-10 w-64 animate-pulse bg-line" />
+      <div className="hairgrid mt-8">
+        {Array.from({ length: rows }, (_, i) => (
+          <div key={i} className="h-16 animate-pulse bg-surface" />
+        ))}
+      </div>
     </div>
   );
 }
@@ -91,12 +120,12 @@ export function WordDiff({ before, after, side }: { before: string; after: strin
           <span key={k}>{d.text}</span>
         ) : d.type === "removed" ? (
           side === "after" ? null : (
-            <del key={k} className="rounded-sm bg-red-100 text-red-900 decoration-red-400">
+            <del key={k} className="bg-[#fdecea] text-[#a12a1f] decoration-[#e0807a]">
               {d.text}
             </del>
           )
         ) : side === "before" ? null : (
-          <ins key={k} className="rounded-sm bg-emerald-100 text-emerald-900 no-underline">
+          <ins key={k} className="bg-[#e3f6ea] text-[#0f6b34] no-underline">
             {d.text}
           </ins>
         )

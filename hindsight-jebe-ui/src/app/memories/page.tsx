@@ -49,16 +49,16 @@ export default async function Memories({ searchParams }: { searchParams: Promise
 
     return (
       <>
-        <PageHeader title="Память" sub={`${items.length} записей`} />
-        <div role="tablist" className="mb-4 flex gap-1 border-b border-line">
+        <PageHeader index="02" title="Память" sub={`${items.length} записей · факты, опыт и наблюдения по всем банкам`} />
+        <div role="tablist" className="mb-6 flex border-b border-line">
           {TABS.map(([t, label]) => (
             <Link
               key={t}
               role="tab"
               aria-selected={t === type}
               href={href("/memories", p.sp, { type: t, m: null })}
-              className={`-mb-px border-b-2 px-3 py-2 text-sm transition-colors ${
-                t === type ? "border-ink font-medium text-ink" : "border-transparent text-muted hover:text-ink"
+              className={`-mb-px border-b-2 px-4 py-2.5 text-[14px] transition-colors ${
+                t === type ? "border-accent text-ink" : "border-transparent text-muted hover:text-ink"
               }`}
             >
               {label}
@@ -66,15 +66,16 @@ export default async function Memories({ searchParams }: { searchParams: Promise
           ))}
         </div>
         {chips.length > 0 && (
-          <div className="mb-5 flex flex-wrap gap-2">
+          <div className="mb-6 flex flex-wrap items-center gap-2">
+            <span className="label mr-1">[ фильтры ]</span>
             {chips.map(([k, label]) => (
               <Link
                 key={k}
                 href={href("/memories", p.sp, { [k]: null, ...(k === "entity" ? { entity_name: null } : {}), m: null })}
-                className="inline-flex items-center gap-1.5 rounded-full bg-stone-100 px-3 py-1 text-xs text-stone-700 hover:bg-stone-200"
+                className="inline-flex h-7 items-center gap-2 border border-ink bg-inverse px-2.5 font-mono text-[11px] text-white hover:bg-black"
                 aria-label={`Убрать фильтр ${label}`}
               >
-                {label} <span aria-hidden>✕</span>
+                {label} <span aria-hidden className="text-white/60">✕</span>
               </Link>
             ))}
           </div>
@@ -82,23 +83,23 @@ export default async function Memories({ searchParams }: { searchParams: Promise
         {items.length === 0 ? (
           <Empty text="Здесь ничего нет — попробуйте другой тип или снимите фильтры" />
         ) : (
-          <div className="space-y-7">
+          <div className="space-y-8">
             {[...groups].map(([day, rows]) => (
               <section key={day}>
-                <h2 className="mb-2 text-xs font-mono font-medium uppercase tracking-wider text-muted">{day ? fmtDate(dayWindow(day).start.toISOString()) : "Без даты"}</h2>
-                <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white">
+                <h2 className="label mb-3">[ {day ? fmtDate(dayWindow(day).start.toISOString()) : "без даты"} · {rows.length} ]</h2>
+                <ul className="hairgrid">
                   {rows.map((m) => (
-                    <li key={`${m.bankId}:${m.id}`} className={`relative flex items-start gap-3 px-4 py-3 hover:bg-stone-50 ${m.state === "invalidated" ? "opacity-50" : ""}`}>
+                    <li key={`${m.bankId}:${m.id}`} className={`relative flex flex-wrap items-start gap-x-4 gap-y-3 bg-surface px-5 py-4 md:flex-nowrap transition-colors hover:bg-canvas ${m.state === "invalidated" ? "opacity-50" : ""}`}>
                       <Link
                         href={href("/memories", p.sp, { m: `${m.bankId}:${m.id}` })}
                         scroll={false}
-                        className="min-w-0 flex-1 after:absolute after:inset-0"
+                        className="min-w-0 flex-1 basis-[70%] after:absolute after:inset-0"
                       >
-                        <p className={`text-sm leading-relaxed ${m.state === "invalidated" ? "line-through" : ""}`}>{m.text}</p>
-                        <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted">
+                        <p className={`text-[15px] leading-relaxed text-ink ${m.state === "invalidated" ? "line-through" : ""}`}>{m.text}</p>
+                        <p className="mt-2 flex flex-wrap items-center gap-2 font-mono text-[11px] text-muted">
                           <TypeBadge type={m.fact_type} />
                           <span>{fmtDateTime(when(m))}</span>
-                          <span>· {m.bankId}</span>
+                          <span>/ {m.bankId}</span>
                         </p>
                       </Link>
                       <div className="relative z-[1] pt-0.5">
@@ -142,15 +143,15 @@ async function Detail({ sp }: { sp: SP }) {
       <div className="space-y-6 text-sm">
         <div className="flex flex-wrap items-center gap-2">
           <TypeBadge type={type} />
-          <span className="text-xs text-muted">{bankId}</span>
-          {memory.state === "invalidated" && <span className="text-xs text-red-700">invalidated</span>}
+          <span className="font-mono text-[11px] text-muted">{bankId}</span>
+          {memory.state === "invalidated" && <span className="font-mono text-[11px] uppercase text-red-700">invalidated</span>}
         </div>
-        <p className="text-[15px] leading-relaxed">{memory.text}</p>
+        <p className="text-[22px] font-medium leading-snug tracking-[-0.02em] text-ink">{memory.text}</p>
         {memory.context && <Field label="Контекст">{memory.context}</Field>}
         <Field label="Метка">
           <ScopePicker bankId={bankId} memoryId={id} scope={scoped.scope} />
         </Field>
-        <dl className="grid grid-cols-2 gap-3 text-xs">
+        <dl className="hairgrid grid-cols-3 text-xs">
           <Time label="occurred_start" v={memory.occurred_start} />
           <Time label="occurred_end" v={memory.occurred_end} />
           <Time label="mentioned_at" v={memory.mentioned_at} />
@@ -161,11 +162,11 @@ async function Detail({ sp }: { sp: SP }) {
               {names.map((n) => {
                 const eid = entityId(n);
                 return eid ? (
-                  <Link key={n} href={href("/memories", sp, { entity: eid, entity_name: n, bank: bankId, m: null })} className="rounded-full bg-stone-100 px-2.5 py-0.5 text-xs hover:bg-stone-200">
+                  <Link key={n} href={href("/memories", sp, { entity: eid, entity_name: n, bank: bankId, m: null })} className="border border-line px-2 py-0.5 font-mono text-[11px] hover:border-ink">
                     {n}
                   </Link>
                 ) : (
-                  <span key={n} className="rounded-full bg-stone-100 px-2.5 py-0.5 text-xs">{n}</span>
+                  <span key={n} className="border border-line px-2 py-0.5 font-mono text-[11px]">{n}</span>
                 );
               })}
             </div>
@@ -175,7 +176,7 @@ async function Detail({ sp }: { sp: SP }) {
           <Field label="Теги">
             <div className="flex flex-wrap gap-1.5">
               {memory.tags!.map((t) => (
-                <Link key={t} href={href("/memories", sp, { tag: t, m: null })} className="rounded-full bg-stone-100 px-2.5 py-0.5 text-xs hover:bg-stone-200">
+                <Link key={t} href={href("/memories", sp, { tag: t, m: null })} className="border border-line px-2 py-0.5 font-mono text-[11px] hover:border-ink">
                   {t}
                 </Link>
               ))}
@@ -197,8 +198,8 @@ async function Detail({ sp }: { sp: SP }) {
                 {history.map((h, idx) => {
                   const after = idx === 0 ? memory.text ?? "" : history[idx - 1].previous_text;
                   return (
-                    <li key={h.changed_at + idx} className="rounded-xl bg-stone-50 p-3">
-                      <p className="mb-1 text-xs text-muted">{fmtDateTime(h.changed_at)}</p>
+                    <li key={h.changed_at + idx} className="border border-line p-3">
+                      <p className="mb-1.5 font-mono text-[11px] text-muted">{fmtDateTime(h.changed_at)}</p>
                       <p className="leading-relaxed">
                         <WordDiff before={h.previous_text} after={after} />
                       </p>
@@ -227,7 +228,7 @@ async function Detail({ sp }: { sp: SP }) {
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <div className="mb-1.5 text-[11px] font-mono font-medium uppercase tracking-wider text-muted">{label}</div>
+      <div className="label mb-2">[ {label} ]</div>
       {children}
     </div>
   );
@@ -235,9 +236,9 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 
 function Time({ label, v }: { label: string; v?: string | null }) {
   return (
-    <div>
-      <dt className="font-mono text-[11px] text-muted">{label}</dt>
-      <dd className="mt-0.5">{fmtDateTime(v)}</dd>
+    <div className="bg-surface p-3">
+      <dt className="font-mono text-[10px] text-muted">{label}</dt>
+      <dd className="mt-1 font-mono text-[12px] text-ink">{fmtDateTime(v)}</dd>
     </div>
   );
 }

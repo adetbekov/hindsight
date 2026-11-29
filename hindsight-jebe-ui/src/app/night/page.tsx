@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ScopeButton } from "@/components/client";
-import { BankNotFound, Badge, Empty, ErrorState, fmtDateTime, PageHeader, WordDiff } from "@/components/ui";
+import { BankNotFound, Empty, ErrorState, fmtDateTime, PageHeader, Tag, WordDiff } from "@/components/ui";
 import { loadNight, parseCommon, selectBanks, str, type SinceChoice, type SP } from "@/lib/data";
 import { diffWords } from "@/lib/diff";
 import type { NightChange } from "@/lib/night";
@@ -15,9 +15,9 @@ const PERIODS: [SinceChoice, string][] = [
 ];
 
 const KIND = {
-  added: { title: "Добавлено", badge: "bg-emerald-50 text-emerald-800 ring-emerald-200", label: "Added" },
-  changed: { title: "Изменено", badge: "bg-amber-50 text-amber-900 ring-amber-200", label: "Changed" },
-  removed: { title: "Удалено", badge: "bg-red-50 text-red-800 ring-red-200", label: "Removed" },
+  added: { title: "Добавлено", dot: "bg-emerald-500", label: "Added" },
+  changed: { title: "Изменено", dot: "bg-amber-500", label: "Changed" },
+  removed: { title: "Удалено", dot: "bg-red-500", label: "Removed" },
 } as const;
 
 export default async function Night({ searchParams }: { searchParams: Promise<SP> }) {
@@ -40,25 +40,26 @@ export default async function Night({ searchParams }: { searchParams: Promise<SP
     const scopeOf = (c: NightChange) => resolveScope(c.bankId, c.tags, manual[`${c.bankId}:${c.id}`]);
     const group = (kind: "added" | "changed", items: NightChange[]) => (
       <section>
-        <h2 className="mb-2 flex items-center justify-between text-xs font-mono font-medium uppercase tracking-wider text-muted">
-          {KIND[kind].title} <span className="tabular-nums">{items.length}</span>
+        <h2 className="label flex items-center justify-between border-b border-line bg-canvas px-5 py-2.5">
+          <span>[ {KIND[kind].title} ]</span>
+          <span className="tabular-nums">{String(items.length).padStart(2, "0")}</span>
         </h2>
         {items.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-line px-3 py-4 text-center text-xs text-muted">Ничего</p>
+          <p className="bg-surface px-5 py-4 text-[13px] text-muted">Ничего</p>
         ) : (
-          <ul className="space-y-1.5">
+          <ul className="divide-y divide-line">
             {items.map((c) => {
               const key = `${c.bankId}:${c.id}`;
               const active = sel && key === `${sel.bankId}:${sel.id}`;
               return (
-                <li key={key} className={`relative rounded-xl border px-3 py-2.5 ${active ? "border-stone-400 bg-white shadow-sm" : "border-line bg-white hover:bg-stone-50"}`}>
-                  <Link href={href("/night", p.sp, { sel: key })} scroll={false} aria-current={active || undefined} className="block text-sm leading-snug after:absolute after:inset-0">
+                <li key={key} className={`relative px-5 py-4 transition-colors ${active ? "bg-inverse text-white" : "bg-surface hover:bg-canvas"}`}>
+                  <Link href={href("/night", p.sp, { sel: key })} scroll={false} aria-current={active || undefined} className="block text-[14px] leading-snug after:absolute after:inset-0">
                     <span className="line-clamp-2">{c.after}</span>
                   </Link>
-                  <div className="mt-1.5 flex items-center gap-2 text-xs text-muted">
-                    <Badge cls={KIND[kind].badge}>{KIND[kind].label}</Badge>
-                    {kind === "changed" && <WordCounts c={c} />}
-                    <span className="truncate">{c.bankId}</span>
+                  <div className={`mt-2.5 flex flex-wrap items-center gap-2 font-mono text-[11px] ${active ? "text-white/60" : "text-muted"}`}>
+                    <Tag dot={KIND[kind].dot}>{KIND[kind].label}</Tag>
+                    {kind === "changed" && <WordCounts c={c} inverse={!!active} />}
+                    <span className="truncate">/ {c.bankId}</span>
                     <span className="relative z-[1] ml-auto">
                       <ScopeButton bankId={c.bankId} memoryId={c.id} scope={scopeOf(c)} />
                     </span>
@@ -74,16 +75,19 @@ export default async function Night({ searchParams }: { searchParams: Promise<SP
       all.length === 0 ? (
         <Empty text="За этот период consolidation ничего не поменял" />
       ) : (
-        <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
-          <div className="space-y-6">
+        <div className="hairgrid grid-cols-1 lg:grid-cols-[360px_1fr]">
+          <div className="flex min-w-0 flex-col divide-y divide-line bg-surface">
             {group("added", added)}
             {group("changed", changed)}
             <section>
-              <h2 className="mb-2 text-xs font-mono font-medium uppercase tracking-wider text-muted">{KIND.removed.title}</h2>
-              <p className="rounded-xl border border-dashed border-line px-3 py-4 text-center text-xs text-muted">API не отдаёт удалённые</p>
+              <h2 className="label flex items-center justify-between border-b border-line bg-canvas px-5 py-2.5">
+                <span>[ {KIND.removed.title} ]</span>
+                <span>—</span>
+              </h2>
+              <p className="bg-surface px-5 py-4 text-[13px] text-muted">API не отдаёт удалённые</p>
             </section>
           </div>
-          {sel && <DiffPanel c={sel} />}
+          <div className="min-w-0 bg-surface">{sel && <DiffPanel c={sel} />}</div>
         </div>
       );
   } catch (e) {
@@ -91,14 +95,14 @@ export default async function Night({ searchParams }: { searchParams: Promise<SP
   }
   return (
     <>
-      <PageHeader title="Ночь" sub={sub}>
-        <nav aria-label="Период" className="inline-flex rounded-lg bg-stone-200/60 p-0.5">
+      <PageHeader index="04" title="Ночь" sub={sub}>
+        <nav aria-label="Период" className="flex h-9 border border-line bg-surface">
           {PERIODS.map(([c, label]) => (
             <Link
               key={c}
               href={href("/night", p.sp, { since: c === "auto" ? null : c, sel: null })}
               aria-current={c === choice || undefined}
-              className={`rounded-md px-3 py-1 text-sm ${c === choice ? "bg-white font-medium shadow-sm" : "text-stone-600 hover:text-ink"}`}
+              className={`flex items-center border-r border-line px-3.5 text-[13px] last:border-r-0 ${c === choice ? "bg-inverse text-white" : "text-ink-2 hover:bg-canvas"}`}
             >
               {label}
             </Link>
@@ -114,52 +118,53 @@ function DiffPanel({ c }: { c: NightChange }) {
   const before = c.before ?? "";
   const after = c.after ?? "";
   return (
-    <section aria-label="Было → стало" className="rounded-2xl border border-line bg-white p-5 lg:sticky lg:top-20 lg:self-start">
-      <div className="grid gap-4 md:grid-cols-2">
-        <div>
-          <h3 className="mb-2 text-[11px] font-mono font-medium uppercase tracking-wider text-muted">Было</h3>
-          <p className="min-h-16 rounded-xl bg-stone-50 p-3 text-sm leading-relaxed">
+    <section aria-label="Было → стало" className="lg:sticky lg:top-[57px]">
+      <div className="grid border-b border-line md:grid-cols-2">
+        <div className="border-b border-line md:border-b-0 md:border-r">
+          <h3 className="label border-b border-line px-6 py-2.5">[ было ]</h3>
+          <p className="min-h-28 px-6 py-5 text-[17px] leading-relaxed text-ink-2">
             {c.before === null ? <span className="text-muted">— не было —</span> : <WordDiff before={before} after={after} side="before" />}
           </p>
         </div>
         <div>
-          <h3 className="mb-2 text-[11px] font-mono font-medium uppercase tracking-wider text-muted">Стало</h3>
-          <p className="min-h-16 rounded-xl bg-stone-50 p-3 text-sm leading-relaxed">
+          <h3 className="label border-b border-line bg-inverse px-6 py-2.5 !text-white/70">[ стало ]</h3>
+          <p className="min-h-28 px-6 py-5 text-[17px] leading-relaxed text-ink">
             <WordDiff before={before} after={after} side="after" />
           </p>
         </div>
       </div>
-      <h3 className="mb-2 mt-6 text-[11px] font-mono font-medium uppercase tracking-wider text-muted">Исходные факты</h3>
+      <h3 className="label border-b border-line px-6 py-2.5">[ исходные факты · {c.sourceFacts.length} ]</h3>
       {c.sourceFacts.length === 0 ? (
-        <p className="text-xs text-muted">History не вернул исходные факты</p>
+        <p className="px-6 py-4 text-[13px] text-muted">History не вернул исходные факты</p>
       ) : (
-        <ul className="space-y-1.5">
-          {c.sourceFacts.map((f) => (
-            <li key={f.id} className="flex items-start gap-2 text-sm">
-              <span className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${f.isNew ? "bg-emerald-500" : "bg-stone-300"}`} aria-hidden />
-              <span>
-                {f.text}
-                {f.isNew && <span className="ml-1.5 text-xs text-emerald-700">новый</span>}
-              </span>
+        <ul className="divide-y divide-line">
+          {c.sourceFacts.map((f, i) => (
+            <li key={f.id} className="flex items-start gap-4 px-6 py-3.5 text-[14px]">
+              <span className="w-6 shrink-0 pt-0.5 font-mono text-[11px] text-muted">{String(i + 1).padStart(2, "0")}</span>
+              <span className="flex-1 text-ink-2">{f.text}</span>
+              {f.isNew && <Tag dot="bg-emerald-500">новый</Tag>}
             </li>
           ))}
         </ul>
       )}
-      <Link href={`/memories?type=observation&bank=${encodeURIComponent(c.bankId)}&m=${encodeURIComponent(`${c.bankId}:${c.id}`)}`} className="mt-5 inline-block text-xs text-accent hover:underline">
-        Открыть в «Памяти» →
-      </Link>
+      <div className="border-t border-line px-6 py-4">
+        <Link href={`/memories?type=observation&bank=${encodeURIComponent(c.bankId)}&m=${encodeURIComponent(`${c.bankId}:${c.id}`)}`} className="text-[13px] font-medium text-accent hover:underline">
+          Открыть в «Памяти» →
+        </Link>
+      </div>
     </section>
   );
 }
 
 /** "+3 −1" in words, like a diffstat on a pull request. */
-function WordCounts({ c }: { c: NightChange }) {
+function WordCounts({ c, inverse }: { c: NightChange; inverse?: boolean }) {
   const parts = diffWords(c.before ?? "", c.after ?? "").filter((d) => d.text.trim());
   const add = parts.filter((d) => d.type === "added").length;
   const del = parts.filter((d) => d.type === "removed").length;
   return (
     <span className="whitespace-nowrap font-mono tabular-nums" aria-label={`${add} слов добавлено, ${del} удалено`}>
-      <span className="text-emerald-700">+{add}</span> <span className="text-red-700">−{del}</span>
+      <span className={inverse ? "text-emerald-300" : "text-emerald-700"}>+{add}</span>{" "}
+      <span className={inverse ? "text-red-300" : "text-red-700"}>−{del}</span>
     </span>
   );
 }

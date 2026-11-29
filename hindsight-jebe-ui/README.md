@@ -30,6 +30,7 @@ Hindsight 1.3.0 cannot add tags to an existing memory, so manual labels live her
 
 ```bash
 npm install          # needs npm 11 (Node 24); npm 10 crashes on sharp's optional peers
+# `npm run build` fetches Geist / Geist Mono from Google Fonts once (next/font self-hosts them in the bundle)
 HINDSIGHT_API_URL=http://localhost:8888 npm run dev   # http://localhost:3100
 npm test             # unit tests (scope, night diff, day grouping)
 ```

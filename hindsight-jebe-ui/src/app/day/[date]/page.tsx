@@ -1,14 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ScopeButton, ScopeStatic } from "@/components/client";
-import { BankNotFound, Badge, Empty, ErrorState, fmtTime, PageHeader, TypeBadge } from "@/components/ui";
+import { BankNotFound, Empty, ErrorState, fmtTime, PageHeader, Tag, TypeBadge } from "@/components/ui";
 import { parseCommon, selectBanks, withScope, type SP } from "@/lib/data";
 import { dayWindow, factTime, groupByHour, hourCounts, isoDate, shiftDate, sourceOf, type DayItem } from "@/lib/day";
 import { api } from "@/lib/hindsight";
 import { matchesScope, resolveScope } from "@/lib/scope";
 import { href } from "@/lib/url";
 
-const SOURCE_CLS = { Hermes: "bg-teal-50 text-teal-800 ring-teal-200", pendant: "bg-orange-50 text-orange-800 ring-orange-200", "прочее": "bg-stone-100 text-stone-600 ring-stone-200" };
+const SOURCE_DOT = { Hermes: "bg-accent", pendant: "bg-orange-500", "прочее": "bg-stone-400" };
 
 async function loadBank(bankId: string, date: string, p: ReturnType<typeof parseCommon>): Promise<DayItem[]> {
   const { start, end } = dayWindow(date);
@@ -68,27 +68,29 @@ export default async function Day({ params, searchParams }: { params: Promise<{ 
       ) : (
         <>
         <HourStrip counts={hourCounts(groups)} />
-        <ol className="relative space-y-6 border-l border-line pl-6">
+        <ol className="hairgrid">
           {groups.map((g) => (
-            <li key={g.hour} id={`h${g.hour}`} className="scroll-mt-20">
-              <div className="absolute -left-[5px] mt-1.5 h-2.5 w-2.5 rounded-full border-2 border-canvas bg-stone-400" />
-              <h2 className="mb-2 text-sm font-semibold tabular-nums">{String(g.hour).padStart(2, "0")}:00</h2>
-              <ul className="space-y-2">
+            <li key={g.hour} id={`h${g.hour}`} className="grid scroll-mt-20 grid-cols-[64px_minmax(0,1fr)] bg-surface md:grid-cols-[112px_minmax(0,1fr)]">
+              <h2 className="border-r border-line p-4 font-mono text-[15px] tabular-nums text-ink md:p-5 md:text-[18px]">
+                {String(g.hour).padStart(2, "0")}
+                <span className="text-muted">:00</span>
+              </h2>
+              <ul className="divide-y divide-line">
                 {g.items.map((i) => (
-                  <li key={`${i.kind}:${i.bankId}:${i.id}`} className="flex items-start gap-3 rounded-xl border border-line bg-white px-4 py-3">
-                    <span className="w-11 shrink-0 pt-0.5 text-xs tabular-nums text-muted">{fmtTime(i.at)}</span>
-                    <div className="min-w-0 flex-1">
+                  <li key={`${i.kind}:${i.bankId}:${i.id}`} className="flex flex-wrap items-start gap-x-4 gap-y-3 px-4 py-4 md:flex-nowrap md:px-5">
+                    <span className="w-10 shrink-0 pt-0.5 font-mono text-[11px] tabular-nums text-muted">{fmtTime(i.at)}</span>
+                    <div className="min-w-0 flex-1 basis-[70%]">
                       {i.kind === "fact" ? (
-                        <Link href={href("/memories", p.sp, { m: `${i.bankId}:${i.id}`, type: i.factType ?? undefined }, ["scope", "bank"])} className="text-sm leading-relaxed hover:underline">
+                        <Link href={href("/memories", p.sp, { m: `${i.bankId}:${i.id}`, type: i.factType ?? undefined }, ["scope", "bank"])} className="text-[15px] leading-relaxed text-ink hover:text-accent">
                           {i.text}
                         </Link>
                       ) : (
-                        <p className="text-sm text-stone-600">{i.text}</p>
+                        <p className="text-[15px] text-ink-2">{i.text}</p>
                       )}
-                      <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted">
+                      <p className="mt-2 flex flex-wrap items-center gap-2 font-mono text-[11px] text-muted">
                         <TypeBadge type={i.kind === "document" ? "document" : i.factType} />
-                        <Badge cls={SOURCE_CLS[i.source]}>{i.source}</Badge>
-                        <span>· {i.bankId}</span>
+                        <Tag dot={SOURCE_DOT[i.source]}>{i.source}</Tag>
+                        <span>/ {i.bankId}</span>
                       </p>
                     </div>
                     {i.kind === "fact" ? <ScopeButton bankId={i.bankId} memoryId={i.id} scope={i.scope} /> : <ScopeStatic scope={i.scope} />}
@@ -103,13 +105,13 @@ export default async function Day({ params, searchParams }: { params: Promise<{ 
   } catch (e) {
     content = <ErrorState error={e} />;
   }
-  const btn = "rounded-lg px-2.5 py-1 text-sm ring-1 ring-inset ring-line bg-white hover:bg-stone-50";
+  const btn = "flex h-9 items-center border-r border-line px-3.5 text-[13px] last:border-r-0 hover:bg-canvas";
   return (
     <>
-      <PageHeader title="День" sub={<span className="inline-block first-letter:uppercase">{title}</span>}>
-        <nav aria-label="Дата" className="flex items-center gap-1.5">
+      <PageHeader index="03" title="День" sub={<span className="inline-block first-letter:uppercase">{title}</span>}>
+        <nav aria-label="Дата" className="flex border border-line bg-surface">
           <Link href={nav(shiftDate(date, -1))} className={btn} aria-label="Предыдущий день">‹</Link>
-          <Link href={nav(today)} className={`${btn} ${date === today ? "font-medium" : ""}`}>Сегодня</Link>
+          <Link href={nav(today)} className={`${btn} ${date === today ? "bg-inverse text-white hover:bg-inverse" : ""}`}>Сегодня</Link>
           <Link href={nav(shiftDate(date, 1))} className={btn} aria-label="Следующий день">›</Link>
         </nav>
       </PageHeader>
@@ -122,21 +124,22 @@ export default async function Day({ params, searchParams }: { params: Promise<{ 
 function HourStrip({ counts }: { counts: number[] }) {
   const max = Math.max(1, ...counts);
   return (
-    <nav aria-label="Часы дня" className="mb-8 rounded-2xl border border-line bg-white px-4 pb-2 pt-4">
+    <nav aria-label="Часы дня" className="mb-8 border border-line bg-surface px-5 pb-3 pt-4">
+      <div className="label mb-4">[ 24 часа · {counts.reduce((a, b) => a + b, 0)} событий ]</div>
       <div className="flex h-14 items-end gap-[3px]">
         {counts.map((n, h) =>
           n ? (
             <a key={h} href={`#h${h}`} title={`${String(h).padStart(2, "0")}:00 — ${n}`} className="group flex h-full flex-1 items-end">
-              <span className="w-full rounded-t-[3px] bg-teal-600 transition-colors group-hover:bg-teal-800" style={{ height: `${Math.max(12, (n / max) * 100)}%` }} />
+              <span className="w-full bg-accent transition-colors group-hover:bg-inverse" style={{ height: `${Math.max(12, (n / max) * 100)}%` }} />
             </a>
           ) : (
             <span key={h} className="flex h-full flex-1 items-end">
-              <span className="h-[3px] w-full rounded-full bg-stone-200" />
+              <span className="h-px w-full bg-line" />
             </span>
           )
         )}
       </div>
-      <div className="mt-1.5 flex justify-between font-mono text-[10px] text-muted">
+      <div className="mt-2 flex justify-between border-t border-line pt-2 font-mono text-[10px] text-muted">
         <span>00</span>
         <span>06</span>
         <span>12</span>

@@ -42,53 +42,75 @@ export default async function Overview({ searchParams }: { searchParams: Promise
     );
     return (
       <>
-        <PageHeader title="Обзор" sub={`${cards.length} ${cards.length === 1 ? "банк" : "банка"} памяти`} />
+        <PageHeader index="01" title="Обзор" sub={`${cards.length} ${cards.length === 1 ? "банк" : "банка"} памяти · всё, что помнит Hermes, в одном месте`} />
+        {cards.length > 0 && (
+          <div className="hairgrid mb-8 grid-cols-2 md:grid-cols-4">
+            {TYPES.map(([t, label]) => (
+              <Stat key={t} label={label} value={cards.reduce((n, c) => n + (c.counts[t] ?? 0), 0)} />
+            ))}
+            <Link href={href("/night", p.sp, {}, ["scope", "bank"])} className="group bg-inverse p-5 text-white">
+              <div className="label !text-white/60">[ за ночь ]</div>
+              <div className="mt-6 flex items-baseline gap-3 font-mono text-[22px] tabular-nums">
+                <span>+{cards.reduce((n, c) => n + c.night.added, 0)}</span>
+                <span className="text-white/70">~{cards.reduce((n, c) => n + c.night.changed, 0)}</span>
+                <span className="ml-auto text-sm text-white/60 transition-transform group-hover:translate-x-0.5">→</span>
+              </div>
+            </Link>
+          </div>
+        )}
         {unlabeled > 0 && p.scope !== "none" && (
           <Link
             href={href("/memories", p.sp, { scope: "none" }, ["bank"])}
-            className="mb-5 flex items-center justify-between gap-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-950 ring-1 ring-inset ring-amber-200 transition-colors hover:bg-amber-100"
+            className="mb-8 flex items-center justify-between gap-4 border border-accent/30 border-l-[3px] border-l-accent bg-accent-soft px-5 py-4 transition-colors hover:bg-[#e8e3ff]"
           >
-            <span>
-              <span className="font-semibold tabular-nums">{unlabeled}</span> без метки «личное / рабочее»
+            <span className="flex flex-wrap items-baseline gap-x-3">
+              <span className="label !text-accent">[ разметка ]</span>
+              <span className="text-[15px] text-ink">
+                <span className="font-medium tabular-nums">{unlabeled}</span> без метки «личное / рабочее»
+              </span>
             </span>
-            <span className="font-medium">Разметить →</span>
+            <span className="text-[13px] font-medium text-accent">Разметить →</span>
           </Link>
         )}
         {cards.length === 0 ? (
           <Empty text="Банков пока нет" />
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="hairgrid md:grid-cols-2">
             {cards.map(({ bank, counts, heat, night }) => (
-              <section key={bank.bank_id} className="min-w-0 rounded-2xl border border-line bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-                <div className="flex items-baseline justify-between gap-2">
-                  <Link href={href("/memories", p.sp, { bank: bank.bank_id }, ["scope"])} className="truncate text-[15px] font-semibold hover:underline">
-                    {bank.bank_id}
-                  </Link>
-                  <span className="shrink-0 text-xs text-muted">запись {fmtDateTime(bank.last_document_at)}</span>
+              <section key={bank.bank_id} className="flex min-w-0 flex-col bg-surface">
+                <div className="flex items-start justify-between gap-3 p-6">
+                  <div className="min-w-0">
+                    <div className="label">[ банк ]</div>
+                    <Link href={href("/memories", p.sp, { bank: bank.bank_id }, ["scope"])} className="mt-2 block truncate text-[22px] font-medium tracking-[-0.02em] hover:text-accent">
+                      {bank.bank_id}
+                    </Link>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <div className="label">последняя запись</div>
+                    <div className="mt-2 font-mono text-[12px] text-ink-2">{fmtDateTime(bank.last_document_at)}</div>
+                  </div>
                 </div>
-                <dl className="mt-4 grid grid-cols-3 gap-2">
+                <dl className="grid grid-cols-3 divide-x divide-line border-y border-line">
                   {TYPES.map(([t, label]) => (
-                    <Link
-                      key={t}
-                      href={href("/memories", p.sp, { bank: bank.bank_id, type: t }, ["scope"])}
-                      className="rounded-xl bg-stone-50 px-3 py-2.5 transition-colors hover:bg-stone-100"
-                    >
-                      <dt className="text-xs text-muted">{label}</dt>
-                      <dd className="mt-0.5 text-xl font-semibold tabular-nums">{counts[t] ?? 0}</dd>
+                    <Link key={t} href={href("/memories", p.sp, { bank: bank.bank_id, type: t }, ["scope"])} className="px-6 py-4 transition-colors hover:bg-canvas">
+                      <dt className="label">{label}</dt>
+                      <dd className="mt-2 text-[28px] font-medium leading-none tracking-[-0.02em] tabular-nums">{counts[t] ?? 0}</dd>
                     </Link>
                   ))}
                 </dl>
-                <Heatmap days={heat} />
+                <div className="flex-1 p-6">
+                  <Heatmap days={heat} />
+                </div>
                 <Link
                   href={href("/night", p.sp, { bank: bank.bank_id }, ["scope"])}
-                  className="mt-4 flex items-center justify-between rounded-xl px-1 py-1 text-sm hover:bg-stone-50"
+                  className="flex items-center justify-between border-t border-line px-6 py-4 transition-colors hover:bg-canvas"
                 >
-                  <span className="text-muted">за ночь</span>
-                  <span className="tabular-nums">
-                    <span className="text-emerald-700">+{night.added}</span>{" "}
-                    <span className="text-amber-700">~{night.changed}</span>{" "}
-                    <span className="text-red-700">−{night.removed ?? "?"}</span>
-                    <span className="ml-2 text-muted">→</span>
+                  <span className="label">[ за ночь ]</span>
+                  <span className="flex items-center gap-3 font-mono text-[13px] tabular-nums">
+                    <span className="text-emerald-700">+{night.added}</span>
+                    <span className="text-amber-700">~{night.changed}</span>
+                    <span className="text-muted" title="API не отдаёт удалённые">−?</span>
+                    <span className="text-muted">→</span>
                   </span>
                 </Link>
               </section>
@@ -106,11 +128,11 @@ export default async function Overview({ searchParams }: { searchParams: Promise
 function Heatmap({ days }: { days: { date: string; count: number }[] }) {
   const max = Math.max(1, ...days.map((d) => d.count));
   const shade = (n: number) =>
-    n === 0 ? "bg-stone-100" : n / max < 0.34 ? "bg-teal-200" : n / max < 0.67 ? "bg-teal-400" : "bg-teal-700";
+    n === 0 ? "bg-[#ececf2]" : n / max < 0.34 ? "bg-[#c9bfff]" : n / max < 0.67 ? "bg-[#9a85ff]" : "bg-accent";
   const total = days.reduce((s, d) => s + d.count, 0);
   const lead = (new Date(`${days[0].date}T12:00:00`).getDay() + 6) % 7; // rows are Mon..Sun
   return (
-    <figure className="mt-4">
+    <figure>
       {/* Narrow cards clip the oldest weeks, never the latest. */}
       <div className="flex justify-end overflow-hidden">
       <div className="grid auto-cols-max grid-flow-col grid-rows-7 gap-[3px]" role="img" aria-label={`${total} записей за ${HEAT_WEEKS} недель`}>
@@ -118,11 +140,20 @@ function Heatmap({ days }: { days: { date: string; count: number }[] }) {
           <span key={`pad${i}`} className="size-[11px]" />
         ))}
         {days.map((d) => (
-          <span key={d.date} title={`${fmtDate(d.date + "T12:00:00")}: ${d.count}`} className={`size-[11px] rounded-[2px] ${shade(d.count)}`} />
+          <span key={d.date} title={`${fmtDate(d.date + "T12:00:00")}: ${d.count}`} className={`size-[11px] ${shade(d.count)}`} />
         ))}
       </div>
       </div>
-      <figcaption className="mt-1.5 font-mono text-[10px] uppercase tracking-wider text-muted">{HEAT_WEEKS} недель · {total} записей</figcaption>
+      <figcaption className="label mt-3">[ {HEAT_WEEKS} недель · {total} записей ]</figcaption>
     </figure>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="bg-surface p-5">
+      <div className="label">[ {label} ]</div>
+      <div className="mt-6 text-[36px] font-medium leading-none tracking-[-0.03em] tabular-nums">{value}</div>
+    </div>
   );
 }
