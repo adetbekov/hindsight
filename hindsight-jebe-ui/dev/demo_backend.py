@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import os
 import re
+import socket
 import subprocess
 import sys
 import tempfile
@@ -117,7 +118,20 @@ def retain(client: Hindsight, docs) -> None:
         wait_idle(client, bank)
 
 
+def port_is_free(port: int) -> bool:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        try:
+            s.bind(("127.0.0.1", port))
+        except OSError:
+            return False
+    return True
+
+
 def main() -> None:
+    # The seed deletes and recreates both banks: never let it reach a server that is not our own
+    # (e.g. an SSH tunnel to the real Hindsight on the default port).
+    if not port_is_free(PORT):
+        sys.exit(f"port {PORT} is busy; refusing to seed a server this script did not start. Set DEMO_PORT.")
     stubs = Stubs()
     for _bank, _at, _tags, content, facts in DAY + NIGHT:
         stubs.llm.on_step("extract_facts", contains=content[:40]).returns(extracted(*facts))
@@ -136,6 +150,8 @@ def main() -> None:
     server = subprocess.Popen([str(Path(sys.executable).parent / "hindsight-api")], cwd=run_dir, env=env)
     try:
         for _ in range(360):
+            if server.poll() is not None:
+                raise RuntimeError(f"hindsight-api exited with code {server.returncode}")
             try:
                 if httpx.get(f"{URL}/health", timeout=2).status_code == 200:
                     break
